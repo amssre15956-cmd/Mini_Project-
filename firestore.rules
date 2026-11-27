@@ -1,0 +1,234 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Connection healthcheck document (read-only single doc, no PII)
+    match /test/connection {
+      allow get: if true;
+      allow list, write: if false;
+    }
+
+    // Global hardened primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+    function incoming() {
+      return request.resource.data;
+    }
+    function existing() {
+      return resource.data;
+    }
+    function isSignedIn() {
+      return request.auth != null;
+    }
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+    function isNonEmptyString(val, maxLen) {
+      return val is string && val.size() >= 1 && val.size() <= maxLen;
+    }
+    function isOptionalString(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    // Entity validation blueprints
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'uid', 'name', 'email', 'city', 'state',
+          'language', 'darkMode', 'reminderEnabled', 'reminderDay',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'name', 'email', 'phone', 'city', 'state', 'discom',
+          'language', 'darkMode', 'reminderEnabled', 'reminderDay',
+          'createdAt', 'updatedAt'
+        ])
+        && data.uid == userId
+        && isValidId(data.uid)
+        && isNonEmptyString(data.name, 100)
+        && isNonEmptyString(data.email, 150)
+        && (!('phone' in data) || isOptionalString(data.phone, 20))
+        && isNonEmptyString(data.city, 80)
+        && isNonEmptyString(data.state, 80)
+        && (!('discom' in data) || isOptionalString(data.discom, 120))
+        && data.language in ['en', 'hi']
+        && data.darkMode is bool
+        && data.reminderEnabled is bool
+        && data.reminderDay is int && data.reminderDay >= 1 && data.reminderDay <= 28
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCalculation(data, userId, calcId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'label', 'state', 'roofType',
+          'monthlyBill', 'monthlyKwh', 'tariffPerUnit', 'rooftopAreaSqFt', 'costPerKw',
+          'recommendedKw', 'panelCount', 'requiredAreaSqFt',
+          'monthlyGenKwh', 'annualGenKwh', 'monthlySavings', 'annualSavings', 'lifetimeSavings25Yr',
+          'grossCost', 'subsidyAmount', 'netCost', 'paybackYears', 'co2ReductionKgPerYear', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'label', 'state', 'city', 'roofType',
+          'monthlyBill', 'monthlyKwh', 'tariffPerUnit', 'rooftopAreaSqFt', 'costPerKw',
+          'recommendedKw', 'panelCount', 'requiredAreaSqFt',
+          'monthlyGenKwh', 'annualGenKwh', 'monthlySavings', 'annualSavings', 'lifetimeSavings25Yr',
+          'grossCost', 'subsidyAmount', 'netCost', 'paybackYears', 'co2ReductionKgPerYear', 'createdAt'
+        ])
+        && data.id == calcId
+        && data.userId == userId
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && isNonEmptyString(data.label, 100)
+        && isNonEmptyString(data.state, 80)
+        && (!('city' in data) || isOptionalString(data.city, 80))
+        && data.roofType in ['RCC', 'Tiled', 'Metal Sheet', 'Open Terrace']
+        && data.monthlyBill is number && data.monthlyBill >= 0 && data.monthlyBill <= 500000
+        && data.monthlyKwh is number && data.monthlyKwh >= 0 && data.monthlyKwh <= 100000
+        && data.tariffPerUnit is number && data.tariffPerUnit >= 1 && data.tariffPerUnit <= 30
+        && data.rooftopAreaSqFt is number && data.rooftopAreaSqFt >= 50 && data.rooftopAreaSqFt <= 100000
+        && data.costPerKw is number && data.costPerKw >= 25000 && data.costPerKw <= 200000
+        && data.recommendedKw is number && data.recommendedKw >= 1 && data.recommendedKw <= 100
+        && data.panelCount is int && data.panelCount >= 1 && data.panelCount <= 500
+        && data.requiredAreaSqFt is number && data.requiredAreaSqFt >= 50 && data.requiredAreaSqFt <= 20000
+        && data.monthlyGenKwh is number && data.monthlyGenKwh >= 0
+        && data.annualGenKwh is number && data.annualGenKwh >= 0
+        && data.monthlySavings is number && data.monthlySavings >= 0
+        && data.annualSavings is number && data.annualSavings >= 0
+        && data.lifetimeSavings25Yr is number && data.lifetimeSavings25Yr >= 0
+        && data.grossCost is number && data.grossCost >= 0
+        && data.subsidyAmount is number && data.subsidyAmount >= 0 && data.subsidyAmount <= 78000
+        && data.netCost is number && data.netCost >= 0
+        && data.paybackYears is number && data.paybackYears >= 0 && data.paybackYears <= 50
+        && data.co2ReductionKgPerYear is number && data.co2ReductionKgPerYear >= 0
+        && data.createdAt is timestamp;
+    }
+
+    function isValidMonthlyBill(data, userId, billId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'month', 'actualBillInr', 'actualKwh',
+          'estimatedBillWithoutSolarInr', 'estimatedSavingsInr', 'actualSavingsInr', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'month', 'actualBillInr', 'actualKwh',
+          'estimatedBillWithoutSolarInr', 'estimatedSavingsInr', 'actualSavingsInr', 'notes', 'createdAt'
+        ])
+        && data.id == billId
+        && data.userId == userId
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && isNonEmptyString(data.month, 20)
+        && data.actualBillInr is number && data.actualBillInr >= 0 && data.actualBillInr <= 500000
+        && data.actualKwh is number && data.actualKwh >= 0 && data.actualKwh <= 100000
+        && data.estimatedBillWithoutSolarInr is number && data.estimatedBillWithoutSolarInr >= 0 && data.estimatedBillWithoutSolarInr <= 500000
+        && data.estimatedSavingsInr is number && data.estimatedSavingsInr >= 0 && data.estimatedSavingsInr <= 500000
+        && data.actualSavingsInr is number && data.actualSavingsInr >= -500000 && data.actualSavingsInr <= 500000
+        && (!('notes' in data) || isOptionalString(data.notes, 200))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidQuoteRequest(data, userId, requestId) {
+      return data.keys().hasAll([
+          'id', 'userId', 'vendorId', 'vendorName', 'recommendedKw', 'city', 'phone', 'status', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'userId', 'vendorId', 'vendorName', 'recommendedKw', 'city', 'phone', 'notes', 'status', 'createdAt'
+        ])
+        && data.id == requestId
+        && data.userId == userId
+        && isValidId(data.id)
+        && isValidId(data.userId)
+        && isValidId(data.vendorId)
+        && isNonEmptyString(data.vendorName, 120)
+        && data.recommendedKw is number && data.recommendedKw >= 1 && data.recommendedKw <= 100
+        && isNonEmptyString(data.city, 80)
+        && data.phone is string && data.phone.size() >= 6 && data.phone.size() <= 20
+        && (!('notes' in data) || isOptionalString(data.notes, 300))
+        && data.status in ['Submitted', 'Contacted']
+        && data.createdAt is timestamp;
+    }
+
+    // Users collection (PII isolated to owner)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'phone', 'city', 'state', 'discom',
+          'language', 'darkMode', 'reminderEnabled', 'reminderDay', 'updatedAt'
+        ]);
+      allow delete: if false;
+
+      // Saved solar calculations subcollection (Master Gate via parent exists)
+      match /calculations/{calcId} {
+        allow get: if isValidId(userId) && isValidId(calcId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(calcId)
+          && isOwner(userId)
+          && isValidCalculation(incoming(), userId, calcId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(calcId) && isOwner(userId);
+      }
+
+      // Monthly bill entries subcollection (Master Gate via parent exists)
+      match /monthlyBills/{billId} {
+        allow get: if isValidId(userId) && isValidId(billId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(billId)
+          && isOwner(userId)
+          && isValidMonthlyBill(incoming(), userId, billId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(billId) && isOwner(userId);
+      }
+
+      // Vendor quote requests subcollection (Master Gate via parent exists)
+      match /quoteRequests/{requestId} {
+        allow get: if isValidId(userId) && isValidId(requestId) && isOwner(userId);
+        allow list: if isOwner(userId) && resource.data.userId == request.auth.uid;
+        allow create: if isValidId(userId) && isValidId(requestId)
+          && isOwner(userId)
+          && isValidQuoteRequest(incoming(), userId, requestId)
+          && incoming().status == 'Submitted'
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isValidId(userId) && isValidId(requestId)
+          && isOwner(userId)
+          && existing().status == 'Submitted'
+          && isValidQuoteRequest(incoming(), userId, requestId)
+          && incoming().id == existing().id
+          && incoming().userId == existing().userId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status'])
+          && incoming().status == 'Contacted';
+        allow delete: if false;
+      }
+    }
+
+    // Vendors directory (public read-only sample catalog)
+    match /vendors/{vendorId} {
+      allow get: if isValidId(vendorId);
+      allow list: if resource.data.isSample == true;
+      allow write: if false;
+    }
+  }
+}

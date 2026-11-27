@@ -1,0 +1,135 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Household profile and app preferences for Solar Saathi",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "email": { "type": "string", "minLength": 3, "maxLength": 150 },
+        "phone": { "type": "string", "maxLength": 20 },
+        "city": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "state": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "discom": { "type": "string", "maxLength": 120 },
+        "language": { "type": "string", "enum": ["en", "hi"], "maxLength": 5 },
+        "darkMode": { "type": "boolean" },
+        "reminderEnabled": { "type": "boolean" },
+        "reminderDay": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "name", "email", "city", "state", "language", "darkMode", "reminderEnabled", "reminderDay", "createdAt", "updatedAt"]
+    },
+    "SolarCalculation": {
+      "title": "SolarCalculation",
+      "description": "Saved rooftop solar sizing, subsidy, and financial recommendation",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "state": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "city": { "type": "string", "maxLength": 80 },
+        "roofType": { "type": "string", "enum": ["RCC", "Tiled", "Metal Sheet", "Open Terrace"], "maxLength": 30 },
+        "monthlyBill": { "type": "number" },
+        "monthlyKwh": { "type": "number" },
+        "tariffPerUnit": { "type": "number" },
+        "rooftopAreaSqFt": { "type": "number" },
+        "costPerKw": { "type": "number" },
+        "recommendedKw": { "type": "number" },
+        "panelCount": { "type": "integer" },
+        "requiredAreaSqFt": { "type": "number" },
+        "monthlyGenKwh": { "type": "number" },
+        "annualGenKwh": { "type": "number" },
+        "monthlySavings": { "type": "number" },
+        "annualSavings": { "type": "number" },
+        "lifetimeSavings25Yr": { "type": "number" },
+        "grossCost": { "type": "number" },
+        "subsidyAmount": { "type": "number" },
+        "netCost": { "type": "number" },
+        "paybackYears": { "type": "number" },
+        "co2ReductionKgPerYear": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "label", "state", "roofType", "monthlyBill", "monthlyKwh", "tariffPerUnit", "rooftopAreaSqFt", "costPerKw", "recommendedKw", "panelCount", "requiredAreaSqFt", "monthlyGenKwh", "annualGenKwh", "monthlySavings", "annualSavings", "lifetimeSavings25Yr", "grossCost", "subsidyAmount", "netCost", "paybackYears", "co2ReductionKgPerYear", "createdAt"]
+    },
+    "MonthlyBillEntry": {
+      "title": "MonthlyBillEntry",
+      "description": "User-logged actual monthly electricity bill for savings tracking",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "month": { "type": "string", "minLength": 4, "maxLength": 20 },
+        "actualBillInr": { "type": "number" },
+        "actualKwh": { "type": "number" },
+        "estimatedBillWithoutSolarInr": { "type": "number" },
+        "estimatedSavingsInr": { "type": "number" },
+        "actualSavingsInr": { "type": "number" },
+        "notes": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "month", "actualBillInr", "actualKwh", "estimatedBillWithoutSolarInr", "estimatedSavingsInr", "actualSavingsInr", "createdAt"]
+    },
+    "QuoteRequest": {
+      "title": "QuoteRequest",
+      "description": "User quote request sent to a solar vendor",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "vendorId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "vendorName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "recommendedKw": { "type": "number" },
+        "city": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "phone": { "type": "string", "minLength": 6, "maxLength": 20 },
+        "notes": { "type": "string", "maxLength": 300 },
+        "status": { "type": "string", "enum": ["Submitted", "Contacted"], "maxLength": 20 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "vendorId", "vendorName", "recommendedKw", "city", "phone", "status", "createdAt"]
+    },
+    "Vendor": {
+      "title": "Vendor",
+      "description": "Verified sample solar rooftop installer profile",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "city": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "state": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "phone": { "type": "string", "minLength": 6, "maxLength": 20 },
+        "rating": { "type": "number" },
+        "reviewCount": { "type": "integer" },
+        "startingCostPerKw": { "type": "number" },
+        "minCapacityKw": { "type": "number" },
+        "maxCapacityKw": { "type": "number" },
+        "isSample": { "type": "boolean" }
+      },
+      "required": ["id", "name", "city", "state", "phone", "rating", "reviewCount", "startingCostPerKw", "minCapacityKw", "maxCapacityKw", "isSample"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private household profile & settings owned strictly by userId"
+    },
+    "/users/{userId}/calculations/{calcId}": {
+      "schema": { "$ref": "#/entities/SolarCalculation" },
+      "description": "Saved solar rooftop calculations owned by userId"
+    },
+    "/users/{userId}/monthlyBills/{billId}": {
+      "schema": { "$ref": "#/entities/MonthlyBillEntry" },
+      "description": "Monthly electricity bill logs for savings comparison"
+    },
+    "/users/{userId}/quoteRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/QuoteRequest" },
+      "description": "Quote requests submitted by userId to solar vendors"
+    },
+    "/vendors/{vendorId}": {
+      "schema": { "$ref": "#/entities/Vendor" },
+      "description": "Read-only sample solar vendor directory"
+    }
+  }
+}
